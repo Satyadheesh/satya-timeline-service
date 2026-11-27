@@ -148,8 +148,17 @@ jobs:
           # Execute pipeline and capture outputs. stderr too (that's where logging goes),
           # the real exit code (plain `| tee` hid every crash as a green run), and peak RSS.
           set +e
-          /usr/bin/time -v python timeline_pipeline.py $ARGS 2>&1 | tee pipeline.log
+          # 27 Nov 2026: a hard stop at 140 min (the soft deadline is 130), well before the 170-min job limit. A run
+          # stuck in a call that never returns used to be killed by GitHub, which skipped the next-run trigger and
+          # the nightly clean-up (timelines then waited ~8-10 h for the next schedule). SIGABRT makes Python print
+          # where it was stuck (faulthandler); the chain then simply continues with the next chunk.
+          /usr/bin/time -v timeout --signal=ABRT --kill-after=60 140m python -X faulthandler timeline_pipeline.py $ARGS 2>&1 | tee pipeline.log
           CODE=${PIPESTATUS[0]}
+          if [ "$CODE" = "124" ] || [ "$CODE" = "134" ] || [ "$CODE" = "137" ]; then
+            echo "::warning::timeline_pipeline.py was stuck and stopped at 140 min (exit $CODE); the stack is in the run log. Continuing with the next chunk."
+            echo "has_more=true" | tee -a pipeline.log
+            STUCK=1
+          fi
           set -e
           echo "::group::runner memory / OOM check"
           free -m | tee -a pipeline.log
@@ -169,7 +178,7 @@ jobs:
           echo "articles_attached=$ART_ATTACHED" >> $GITHUB_OUTPUT
 
           echo "GHA OUTPUT - has_more: $HAS_MORE, articles_attached: $ART_ATTACHED"
-          if [ "$CODE" != "0" ]; then
+          if [ "$CODE" != "0" ] && [ -z "$STUCK" ]; then
             echo "::error::timeline_pipeline.py exited with $CODE — see the log on the run-logs branch"
             exit "$CODE"
           fi
