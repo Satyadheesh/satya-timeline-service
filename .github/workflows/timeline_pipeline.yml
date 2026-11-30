@@ -149,7 +149,7 @@ jobs:
           # Soft deadline: stop cleanly 130 min from now; big batch so the
           # deadline (not the batch size) is what ends the chunk.
           DEADLINE=$(( $(date +%s) + 130*60 ))
-          ARGS="$ARGS --deadline-ts $DEADLINE --batch-size 200"
+          ARGS="$ARGS --deadline-ts $DEADLINE --batch-size 400"
 
           # Execute pipeline and capture outputs. stderr too (that's where logging goes),
           # the real exit code (plain `| tee` hid every crash as a green run), and peak RSS.
