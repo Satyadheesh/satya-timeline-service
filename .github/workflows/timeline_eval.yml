@@ -26,6 +26,9 @@ concurrency:
 env:
   CORE_TOKEN: ${{ secrets.CORE_TOKEN }}
   PYTHONPATH: ${{ github.workspace }}/.ci
+  # 30 Nov 2026: Gemma 4 26B on the free Gemma API (10 keys, rotating) instead of Gemma 4 12B on the runner. When this
+  # secret is set, the model build and the 7 GB download below are skipped; without it, everything runs as before.
+  GEMMA_API_KEYS: ${{ secrets.GEMMA_API_KEYS }}
 
 jobs:
   # Sequential mode: one runner works through the case set (optionally
@@ -62,10 +65,11 @@ jobs:
             # with a newer CPU, crashed at model load with "illegal instruction" (exit 132) on other runners.
             grep -v '^llama-cpp-python' requirements.txt > /tmp/req-no-llama.txt
             pip install -r /tmp/req-no-llama.txt
-            CMAKE_BUILD_PARALLEL_LEVEL=4 pip install --no-cache-dir --no-binary llama-cpp-python "llama-cpp-python>=0.2.90"
+            [ -n "$GEMMA_API_KEYS" ] || CMAKE_BUILD_PARALLEL_LEVEL=4 pip install --no-cache-dir --no-binary llama-cpp-python "llama-cpp-python>=0.2.90"
           fi
 
       - name: Cache LLM Models
+        if: env.GEMMA_API_KEYS == ''
         id: cache-models
         uses: actions/cache@v4
         with:
@@ -73,7 +77,7 @@ jobs:
           key: gemma4-12b-it-v1
 
       - name: Download LLM Models
-        if: steps.cache-models.outputs.cache-hit != 'true'
+        if: env.GEMMA_API_KEYS == '' && steps.cache-models.outputs.cache-hit != 'true'
         run: |
           mkdir -p models
           python -c '
@@ -208,10 +212,11 @@ jobs:
             # with a newer CPU, crashed at model load with "illegal instruction" (exit 132) on other runners.
             grep -v '^llama-cpp-python' requirements.txt > /tmp/req-no-llama.txt
             pip install -r /tmp/req-no-llama.txt
-            CMAKE_BUILD_PARALLEL_LEVEL=4 pip install --no-cache-dir --no-binary llama-cpp-python "llama-cpp-python>=0.2.90"
+            [ -n "$GEMMA_API_KEYS" ] || CMAKE_BUILD_PARALLEL_LEVEL=4 pip install --no-cache-dir --no-binary llama-cpp-python "llama-cpp-python>=0.2.90"
           fi
 
       - name: Cache LLM Models
+        if: env.GEMMA_API_KEYS == ''
         id: cache-models
         uses: actions/cache@v4
         with:
@@ -219,7 +224,7 @@ jobs:
           key: gemma4-12b-it-v1
 
       - name: Download LLM Models
-        if: steps.cache-models.outputs.cache-hit != 'true'
+        if: env.GEMMA_API_KEYS == '' && steps.cache-models.outputs.cache-hit != 'true'
         run: |
           mkdir -p models
           python -c '
