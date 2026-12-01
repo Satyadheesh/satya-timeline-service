@@ -71,12 +71,6 @@ jobs:
           token: ${{ secrets.CORE_TOKEN }}
           ref: main
 
-      - name: Free disk space (models need ~13GB)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force 2>/dev/null || true
-          df -h /
-
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
@@ -150,7 +144,7 @@ jobs:
           # Soft deadline: stop cleanly 130 min from now; big batch so the
           # deadline (not the batch size) is what ends the chunk.
           DEADLINE=$(( $(date +%s) + 130*60 ))
-          ARGS="$ARGS --deadline-ts $DEADLINE --batch-size 400"
+          ARGS="$ARGS --deadline-ts $DEADLINE --batch-size 70"
 
           # Execute pipeline and capture outputs. stderr too (that's where logging goes),
           # the real exit code (plain `| tee` hid every crash as a green run), and peak RSS.
@@ -256,11 +250,6 @@ jobs:
           repository: ${{ github.repository }}-core
           token: ${{ secrets.CORE_TOKEN }}
           ref: main
-
-      - name: Free disk space (models need ~13GB)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force 2>/dev/null || true
 
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
