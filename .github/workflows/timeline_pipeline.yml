@@ -47,6 +47,7 @@ env:
   GEMMA_API_KEYS: ${{ secrets.GEMMA_API_KEYS }}
   PYTHONUNBUFFERED: '1'       # log lines show up live in the run log (Python held them back until the end)
   GEMMA_LOG_RETRIES: '1'      # every refused Gemma try (busy / limit) is shown live too
+  TIMELINE_WORKERS: '4'       # keep Gemma RPM/429 pressure bounded across parallel waves/sweeps
 
 jobs:
   process_timeline:
